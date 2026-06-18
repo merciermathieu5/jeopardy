@@ -33,10 +33,19 @@
   .brand{display:flex;flex-direction:column;gap:2px;margin-right:auto}
   .brand h1{font-family:var(--display);font-weight:600;font-size:clamp(22px,3.2vw,32px);line-height:1;margin:0;letter-spacing:.2px}
   .brand .sub{font-size:13px;color:#b9c0d4;letter-spacing:.4px;text-transform:uppercase}
-  .score-box{display:flex;flex-direction:column;align-items:flex-end;padding:8px 16px;border-radius:12px;
-    background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.12);min-width:140px}
-  .score-box .lbl{font-size:11px;letter-spacing:1.4px;text-transform:uppercase;color:#aab2c8}
-  .score-box .val{font-family:var(--num);font-size:34px;line-height:1;color:var(--gold-strong)}
+  .teams{display:flex;gap:8px;flex-wrap:wrap;align-items:stretch}
+  .team-chip{position:relative;display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding:7px 14px;
+    border-radius:12px;cursor:pointer;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.14);
+    min-width:104px;transition:transform .08s ease, box-shadow .15s ease, background .15s ease}
+  .team-chip:hover{transform:translateY(-1px)}
+  .team-chip .tname{font-size:11px;letter-spacing:.5px;text-transform:uppercase;color:#c3cadd;font-weight:700;display:flex;align-items:center;gap:6px}
+  .team-chip .tname::before{content:"";width:9px;height:9px;border-radius:50%;background:var(--tc)}
+  .team-chip .tpot{font-family:var(--num);font-size:26px;line-height:1;color:#fff}
+  .team-chip.active{background:rgba(255,255,255,.13);border-color:var(--tc);box-shadow:0 0 0 2px var(--tc), 0 6px 18px rgba(0,0,0,.3)}
+  .team-chip.active .tname{color:#fff}
+  .team-chip .turn{position:absolute;top:-9px;right:8px;font-size:9px;font-weight:700;letter-spacing:.4px;
+    background:var(--tc);color:#fff;padding:2px 8px;border-radius:999px;display:none;white-space:nowrap}
+  .team-chip.active .turn{display:block}
   .toolbar{display:flex;gap:8px;flex-wrap:wrap}
   .btn{font-family:var(--body);font-size:13px;font-weight:600;cursor:pointer;border-radius:10px;
     padding:9px 14px;border:1px solid transparent;transition:transform .08s ease, background .15s ease, box-shadow .15s ease}
@@ -153,11 +162,21 @@
   .doc-src{margin-top:8px;font-size:12px;color:var(--muted);font-style:italic}
 
   .settings{display:none;position:absolute;right:clamp(16px,4vw,40px);top:84px;z-index:30;background:#fff;color:var(--ink-text);
-    border:1px solid var(--paper-edge);border-radius:12px;box-shadow:0 18px 50px rgba(0,0,0,.35);padding:16px;width:280px}
+    border:1px solid var(--paper-edge);border-radius:12px;box-shadow:0 18px 50px rgba(0,0,0,.35);padding:16px;width:320px;max-width:calc(100vw - 32px)}
   .settings.open{display:block}
   .settings h4{margin:0 0 10px;font-family:var(--display)}
   .settings .field{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px}
   .settings input[type=number]{width:80px;padding:6px 8px;border-radius:8px;border:1px solid var(--paper-edge)}
+  .set-section{border-bottom:1px solid var(--paper-edge);padding-bottom:14px;margin-bottom:14px}
+  .set-title{font-weight:700;font-size:13px;margin-bottom:10px;display:flex;justify-content:space-between;align-items:center}
+  .set-hint{font-weight:500;color:var(--muted);font-size:12px}
+  .set-teams{display:flex;flex-direction:column;gap:8px}
+  .team-edit{display:flex;align-items:center;gap:8px}
+  .team-edit .dot{width:14px;height:14px;border-radius:50%;flex:0 0 auto;border:1px solid rgba(0,0,0,.15)}
+  .team-edit input{flex:1;min-width:0;padding:7px 9px;border-radius:8px;border:1px solid var(--paper-edge);font-size:14px}
+  .team-edit .rm{flex:0 0 auto;border:1px solid var(--paper-edge);background:#fff;color:var(--no);width:30px;height:30px;border-radius:8px;cursor:pointer;font-size:16px;line-height:1}
+  .team-edit .rm:disabled{opacity:.35;cursor:default}
+  #vteam{font-weight:700}
 
   @media (max-width:620px){ .score-box{min-width:auto} .ring{width:80px;height:80px} }
   @media (prefers-reduced-motion: reduce){ .tile,.btn,.ring .bar{transition:none} }
@@ -170,7 +189,7 @@
     <h1>Jéopardie d'histoire</h1>
     <span class="sub">1<sup>re</sup> secondaire · Histoire et éducation à la citoyenneté</span>
   </div>
-  <div class="score-box"><span class="lbl">Pointage</span><span class="val" id="score">0 $</span></div>
+  <div class="teams" id="teams"></div>
   <div class="toolbar">
     <button class="btn btn-gold" id="newGame">Nouvelle partie</button>
     <button class="btn btn-ghost" id="resetScore">Réinitialiser le pointage</button>
@@ -180,6 +199,11 @@
 
 <div class="settings" id="settings">
   <h4>Réglages</h4>
+  <div class="set-section">
+    <div class="set-title">Équipes <span class="set-hint" id="teamCount"></span></div>
+    <div class="set-teams" id="setTeams"></div>
+    <button class="btn btn-line" id="addTeam" style="width:100%;margin-top:8px">+ Ajouter une équipe</button>
+  </div>
   <div class="field"><label for="chronoInput">Durée du chrono (s)</label><input type="number" id="chronoInput" min="10" max="600" step="5" value="80"></div>
   <div class="field"><label for="penaltyToggle">Retirer le montant si incorrect</label><input type="checkbox" id="penaltyToggle"></div>
   <button class="btn btn-line" id="closeSettings" style="width:100%">Fermer</button>
@@ -221,7 +245,7 @@
       </div>
 
       <div class="validation">
-        <div class="vtitle">Validation par l'enseignant</div>
+        <div class="vtitle">Validation par l'enseignant — au tour de <span id="vteam"></span></div>
         <div class="vrow">
           <button class="btn btn-ok" id="markGood">Réponse correcte</button>
           <button class="btn btn-no" id="markBad">Réponse incorrecte</button>
@@ -250,6 +274,11 @@
 <script>
 /* ============================ CONFIGURATION ============================ */
 const CONFIG = { chronoSeconds:80, montants:[100,200,300,400,500], defaultTier:3, penalty:false };
+
+/* Équipes : 1 à 5 (cagnottes + tour de jeu). */
+const TEAM_COLORS = ["#d4453b","#2f7db5","#3a9d5d","#e0972a","#7d54b0"];
+const MAX_TEAMS = 5;
+let TEAMS = [], activeTeam = 0;
 
 /* Complexité des opérations intellectuelles → palier (montant = palier × 100). */
 const COMPLEXITE = {
@@ -469,6 +498,8 @@ function openClue(ci,tier,montant){
   $("#answerZone").innerHTML=renderAnswerZone(q);
   $("#corrige").classList.remove("show"); $("#toggleCorrige").textContent="Afficher le corrigé";
   $("#corrigeTxt").textContent=renderCorrige(q);
+  const at=TEAMS[activeTeam];
+  $("#vteam").textContent=at?at.name:"—"; $("#vteam").style.color=at?at.color:"";
 
   $("#clueScreen").classList.add("open"); startTimer();
   const f=$("#answerZone").querySelector("input,textarea"); if(f) setTimeout(()=>f.focus(),60);
@@ -477,7 +508,9 @@ function closeClue(){ stopTimer(); $("#clueScreen").classList.remove("open"); CU
 function validate(state){
   if(!CURRENT) return;
   CURRENT.q.__state=state;
-  if(state==="good") addScore(CURRENT.montant); else if(CONFIG.penalty) addScore(-CURRENT.montant);
+  const team=TEAMS[activeTeam];
+  if(team){ if(state==="good") team.pot+=CURRENT.montant; else if(CONFIG.penalty) team.pot-=CURRENT.montant; }
+  advanceTeam(); renderTeams();
   closeClue(); renderBoard();
 }
 
@@ -485,10 +518,51 @@ function validate(state){
 function openDocs(docs){ const body=$("#docBody"); body.innerHTML=""; docs.forEach((d,i)=>body.appendChild(renderDoc(d,i))); $("#docModal").classList.add("open"); }
 function closeDocs(){ $("#docModal").classList.remove("open"); }
 
-/* ============================ POINTAGE + ÉVÉNEMENTS ============================ */
-let SCORE=0;
-function setScore(v){ SCORE=v; $("#score").textContent=fmtMontant(SCORE); }
-function addScore(d){ setScore(SCORE+d); }
+/* ============================ ÉQUIPES ============================ */
+function defaultTeams(){
+  TEAMS=[ {name:"Équipe 1",color:TEAM_COLORS[0],pot:0}, {name:"Équipe 2",color:TEAM_COLORS[1],pot:0} ];
+  activeTeam=0;
+}
+function renderTeams(){
+  const c=$("#teams"); c.innerHTML="";
+  TEAMS.forEach((t,i)=>{
+    const el=document.createElement("button");
+    el.className="team-chip"+(i===activeTeam?" active":"");
+    el.style.setProperty("--tc",t.color);
+    el.innerHTML=`<span class="turn">à son tour</span><span class="tname">${esc(t.name)}</span><span class="tpot">${fmtMontant(t.pot)}</span>`;
+    el.title="Cliquer pour donner le tour à cette équipe";
+    el.addEventListener("click",()=>{ activeTeam=i; renderTeams(); });
+    c.appendChild(el);
+  });
+}
+function advanceTeam(){ if(TEAMS.length) activeTeam=(activeTeam+1)%TEAMS.length; }
+function resetPots(){ TEAMS.forEach(t=>t.pot=0); activeTeam=0; renderTeams(); }
+function addTeam(){
+  if(TEAMS.length>=MAX_TEAMS) return;
+  const i=TEAMS.length;
+  TEAMS.push({name:"Équipe "+(i+1),color:TEAM_COLORS[i%TEAM_COLORS.length],pot:0});
+  renderTeams(); renderTeamEditor();
+}
+function removeTeam(i){
+  if(TEAMS.length<=1) return;
+  TEAMS.splice(i,1);
+  if(activeTeam>=TEAMS.length) activeTeam=0;
+  renderTeams(); renderTeamEditor();
+}
+function renderTeamEditor(){
+  const c=$("#setTeams"); c.innerHTML="";
+  TEAMS.forEach((t,i)=>{
+    const row=document.createElement("div"); row.className="team-edit";
+    row.innerHTML=`<span class="dot" style="background:${t.color}"></span>`;
+    const inp=document.createElement("input"); inp.type="text"; inp.value=t.name; inp.maxLength=24; inp.setAttribute("aria-label","Nom de l'équipe");
+    inp.addEventListener("input",e=>{ t.name=e.target.value; renderTeams(); });
+    const rm=document.createElement("button"); rm.className="rm"; rm.textContent="×"; rm.title="Retirer l'équipe"; rm.setAttribute("aria-label","Retirer l'équipe");
+    rm.disabled=TEAMS.length<=1; rm.addEventListener("click",()=>removeTeam(i));
+    row.appendChild(inp); row.appendChild(rm); c.appendChild(row);
+  });
+  $("#teamCount").textContent=TEAMS.length+" / "+MAX_TEAMS;
+  $("#addTeam").disabled=TEAMS.length>=MAX_TEAMS;
+}
 function setStatus(){
   const s=$("#status"); const n=QUESTIONS.filter(isSec1).length;
   if(!QUESTIONS.length){ s.innerHTML=`Aucune donnée chargée — déploie le dépôt sur GitHub Pages ou un serveur local.`; return; }
@@ -497,9 +571,11 @@ function setStatus(){
 function newGame(){ buildBoard(); renderBoard(); setStatus(); }
 
 document.addEventListener("DOMContentLoaded", async ()=>{
-  setScore(0); await loadData(); newGame();
+  defaultTeams(); renderTeams(); renderTeamEditor();
+  await loadData(); newGame();
   $("#newGame").addEventListener("click",()=>{ QUESTIONS.forEach(q=>delete q.__state); newGame(); });
-  $("#resetScore").addEventListener("click",()=>setScore(0));
+  $("#resetScore").addEventListener("click",resetPots);
+  $("#addTeam").addEventListener("click",addTeam);
   $("#closeClue").addEventListener("click",closeClue);
   $("#markGood").addEventListener("click",()=>validate("good"));
   $("#markBad").addEventListener("click",()=>validate("bad"));
